@@ -431,6 +431,11 @@ cargo run --example rekurs_findings   # → docs/rekurs/Recherche_Rechtsprechung
 
 Beide Beispiele teilen den PDF-Satz in `examples/common/linkpdf.rs`.
 
+**Verfahrensstand:** Die Finanzdirektion hat den Eingang des Rekurses mit Verfügung
+vom 28.10.2026 bestätigt (Referenz **2026-2345**) und dem Steueramt eine nicht erstreckbare
+Frist von 30 Tagen für Stellungnahme und Akten gesetzt. Die Eingangsverfügung (Scan mit
+OCR-Textebene) und die Zeitleiste stehen in [`docs/rekurs/`](docs/rekurs/README.md).
+
 ## Stand
 
 Das erzeugte XML **validiert gegen das offizielle eCH-0119-v4.0.0-XSD**

@@ -268,6 +268,13 @@ TA Paris 2016, CdS 2270/2019) and the swissdamed/EUDAMED comparison (public M2M 
 every decision linked; it writes `docs/rekurs/Recherche_Rechtsprechung_API-Beschrieb_2026-10-30.pdf`
 (public sources only; `*.pdf` is gitignored, so add it with `git add -f`).
 
+**`docs/rekurs/`** — the IDG request was refused (Steueramt, D10/2026, 23.10.2026); the appeal runs at
+the Finanzdirektion under **Referenz 2026-2345**. The folder holds the published Rekurs PDF (with
+Beilagen), the research note above, the Finanzdirektion's Eingangsverfügung of 28.10.2026 (phone scan, OCR text layer added via
+`ocrmypdf -l deu --rotate-pages --deskew`) and `docs/rekurs/README.md` with the procedural timeline —
+update that table when new rulings arrive. These PDFs are **deliberately public** (owner's decision) and
+are force-added (`git add -f`) because `*.pdf` is ignored; nothing else from `pdf/` goes there.
+
 ### Namespaces — the rule that makes it validate
 
 eCH-0119 is the instance's **default namespace** (unprefixed). A complexType's local
