@@ -274,6 +274,13 @@ Beilagen), the research note above, the Finanzdirektion's Eingangsverfügung of 
 `ocrmypdf -l deu --rotate-pages --deskew`) and `docs/rekurs/README.md` with the procedural timeline —
 update that table when new rulings arrive. These PDFs are **deliberately public** (owner's decision) and
 are force-added (`git add -f`) because `*.pdf` is ignored; nothing else from `pdf/` goes there.
+The **Replik of 26.11.2026** (with Beilage 6, an eCH-0119 validation proof built from the synthetic
+`examples/input.sample.json`) is published there too. The Steueramt's Stellungnahme (20.11.2026), the
+Finanzdirektion's Verfügung of 25.11.2026 and the Verfahrensakten act. 1–11 stay **private** in `pdf/`
+(OCR'd) unless the owner decides otherwise — publish each document only on explicit request. Generating a
+sample via `cargo run -- examples/input.sample.json` overwrites `data/steuererklaerung-2025.xml` (real
+data): back it up first. «Im Doppel» applied only to the Rekurs (Rechtsmittelbelehrung), not to later
+submissions.
 
 ### Namespaces — the rule that makes it validate
 

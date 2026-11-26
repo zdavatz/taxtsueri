@@ -435,6 +435,12 @@ Beide Beispiele teilen den PDF-Satz in `examples/common/linkpdf.rs`.
 vom 28.10.2026 bestätigt (Referenz **2026-2345**) und dem Steueramt eine nicht erstreckbare
 Frist von 30 Tagen für Stellungnahme und Akten gesetzt. Die Eingangsverfügung (Scan mit
 OCR-Textebene) und die Zeitleiste stehen in [`docs/rekurs/`](docs/rekurs/README.md).
+Auf die Stellungnahme des Steueramts vom 20.11.2026 antwortet die **Replik vom 26.11.2026**
+(ebenfalls in `docs/rekurs/`): Das Steueramt räumt ein, die Onboarding-Voraussetzungen «für sich»
+aufgestellt zu haben – die Verordnung LS 631.121 verlangt dagegen veröffentlichte
+Zugangsvoraussetzungen (§§ 4 Abs. 2, 5) und beim Treuhänder-Register «keine weiteren Abklärungen»
+(§ 12 Abs. 2); die angebliche Weigerung widerlegen die eigenen Akten (act. 11); Beilage 6 belegt die
+eCH-0119-Validierung mit den synthetischen Beispieldaten.
 
 ## Stand
 
