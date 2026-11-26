@@ -30,6 +30,7 @@ cargo run -- --mwst --periode S1/2026 --umsatz 123456.78 --position 12345:6.2:10
 cargo run --features ebics -- --ebics-init [--dry-run]  # EBICS H004: Schlüssel, INI + HIA an die Bank, INI-Brief → data/ebics-ini-brief.pdf
 cargo run --features ebics -- --ebics-hpb   # EBICS: Bankschlüssel holen, gegen settings.json (bankAuthHash/bankEncHash) prüfen
 cargo run --features ebics -- --ebics-z53 [--von JJJJ-MM-TT --bis JJJJ-MM-TT]  # EBICS: camt.053 (Z53) → camt/<IBAN>/
+cargo run --features ebics -- --ebics-haa   # EBICS: abrufbare Auftragsarten (HAA) des Teilnehmers anzeigen
 cargo run -- --from-camt camt/ [--konto IBAN]  # camt.053 auswerten (Datei oder Ordner inkl. Unterordner), je Konto getrennt
 cargo run --example idg_brief  # IDG-Zugangsgesuch (Öffentlichkeitsprinzip) → ~/idg-zugangsgesuch.pdf (klickbare Gesetzeslinks)
 cargo run --example rekurs_findings  # Recherche Rekurs D10/2026 (Urteile + swissdamed/EUDAMED-Vergleich, verlinkt) → docs/rekurs/
@@ -331,11 +332,18 @@ script — re-run the fetch script rather than editing XSDs by hand.
 the test fixtures of the open-source `node-ebics-client`, because ebics.org does not serve them under a
 stable URL. `tests/ebics.rs` validates every EBICS request against them.
 
-**EBICS status:** `--ebics-init`, `--ebics-hpb` and `--ebics-z53` (no date range, one small response) have
+**EBICS status:** `--ebics-init`, `--ebics-hpb`, `--ebics-z53` (no date range) and `--ebics-haa` have
 all run successfully against a real bank — so the hand-written canonical form of the authentication
 signature and the E002 decryption are confirmed in practice. Still verified only against the simulated
 bank in `tests/ebics.rs`: a download with `--von`/`--bis` and large multi-segment responses (not deliberately exercised live). How far back a
 date range reaches is the bank's decision (typically only from contract setup, limited retention).
+`--ebics-haa` (`ebics_cli::haa` in `src/main.rs`) reuses the generic `ebics_download::download` with order
+type `HAA` (no ZIP — the order data is `HAAResponseOrderData` XML, saved as `haa.xml` in the key dir).
+At UBS the subscriber currently has **HAC, PTK, Z53, Z54** — no securities order type (no MT535/semt.002,
+no eCH-0196), so Wertschriften still come from the Vermögensausweis PDF / eSteuerauszug. `Z54`
+(camt.054) is available but not implemented yet; camt.053 batch credits (`NtryDtls/Btch`, e.g. QR
+reference) carry no payer — that detail is only in camt.054. Note for camt parsing: UBS e-banking
+credits (`Z46`) put the payer in `Dbtr/PstlAdr/AdrLine`, not `Dbtr/Nm` (`src/camt053.rs` handles both).
 
 **Test fixtures are synthetic.** The MT940 and camt.053 samples in the unit tests use example IBANs
 (`CH9300762011623852957`, `CH5604835012345678009`) and round amounts — never paste real statement

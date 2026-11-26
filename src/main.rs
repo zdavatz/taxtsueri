@@ -21,6 +21,7 @@
 //!                                       Bankparameterdaten-Blatt prüfen
 //!   taxtsueri --ebics-z53 [--von JJJJ-MM-TT --bis JJJJ-MM-TT]
 //!                                       camt.053-Kontoauszüge per EBICS nach camt/<IBAN>/ holen
+//!   taxtsueri --ebics-haa               die für den Teilnehmer abrufbaren Auftragsarten (HAA)
 //!
 //! `data/` (Eingabe + XML + Paket) enthält Personendaten und ist gitignored.
 
@@ -99,6 +100,8 @@ struct Args {
     ebics_hpb: bool,
     /// camt.053-Kontoauszüge (Z53) abholen und nach `camt/` entpacken.
     ebics_z53: bool,
+    /// Abrufbare Auftragsarten (HAA) anzeigen.
+    ebics_haa: bool,
     /// Zeitraum für `--ebics-z53` (JJJJ-MM-TT); ohne Angabe alle noch nicht abgeholten Auszüge.
     von: Option<String>,
     bis: Option<String>,
@@ -175,6 +178,7 @@ fn parse_args() -> Result<Args, String> {
             "--dry-run" => a.dry_run = true,
             "--ebics-hpb" => a.ebics_hpb = true,
             "--ebics-z53" => a.ebics_z53 = true,
+            "--ebics-haa" => a.ebics_haa = true,
             "--von" => a.von = Some(it.next().ok_or("--von erwartet ein Datum (JJJJ-MM-TT)")?),
             "--bis" => a.bis = Some(it.next().ok_or("--bis erwartet ein Datum (JJJJ-MM-TT)")?),
             s if s.starts_with("--") => return Err(format!("unbekannte Option: {s}")),
@@ -193,7 +197,7 @@ fn main() -> ExitCode {
         }
     };
 
-    if args.ebics_init || args.ebics_hpb || args.ebics_z53 {
+    if args.ebics_init || args.ebics_hpb || args.ebics_z53 || args.ebics_haa {
         return run_ebics(&args);
     }
 
@@ -499,13 +503,16 @@ fn run_ebics(_args: &Args) -> ExitCode {
 }
 
 /// EBICS-Befehle: `--ebics-init` (Schlüssel, `INI` + `HIA`, INI-Brief), `--ebics-hpb`
-/// (Bankschlüssel) und `--ebics-z53` (camt.053-Auszüge nach `camt/`).
+/// (Bankschlüssel), `--ebics-z53` (camt.053-Auszüge nach `camt/`) und `--ebics-haa`
+/// (abrufbare Auftragsarten).
 #[cfg(feature = "ebics")]
 fn run_ebics(args: &Args) -> ExitCode {
     let result = if args.ebics_init {
         ebics_cli::init(args.dry_run)
     } else if args.ebics_hpb {
         ebics_cli::hpb()
+    } else if args.ebics_haa {
+        ebics_cli::haa()
     } else {
         ebics_cli::z53(args.von.as_deref(), args.bis.as_deref())
     };
@@ -650,6 +657,33 @@ mod ebics_cli {
         let cx = context()?;
         let keys = initialised_keys(&cx)?;
         fetch_bank_keys(&cx, &keys).map(|_| ())
+    }
+
+    /// Fragt mit `HAA` ab, welche Abhol-Auftragsarten die Bank für diesen Teilnehmer
+    /// freigeschaltet hat (z. B. `Z53`, `Z54`), und gibt sie aus.
+    pub fn haa() -> Result<(), String> {
+        let cx = context()?;
+        let keys = initialised_keys(&cx)?;
+        let bank = match BankKeys::load(&cx.dir)? {
+            Some(bank) => bank,
+            None => fetch_bank_keys(&cx, &keys)?,
+        };
+        let xml = ebics_download::download(&cx.params, &keys, &bank, "HAA", None, &mut |xml| send(&cx, xml), |data| {
+            String::from_utf8(data.to_vec()).map_err(|e| format!("HAA: {e}"))
+        })?
+        .ok_or("HAA: Die Bank liefert keine Liste der Auftragsarten")?;
+        ebics::write_private(&cx.dir.join("haa.xml"), xml.as_bytes())?;
+        let types = xml
+            .split("OrderTypes>")
+            .nth(1)
+            .map(|t| t.trim_end_matches("</").trim_end_matches('<').trim().to_string())
+            .unwrap_or_default();
+        if types.is_empty() {
+            println!("HAA: keine Auftragsarten in der Antwort — Rohdaten in {}", cx.dir.join("haa.xml").display());
+        } else {
+            println!("HAA: abrufbare Auftragsarten: {types}");
+        }
+        Ok(())
     }
 
     pub fn z53(von: Option<&str>, bis: Option<&str>) -> Result<(), String> {
