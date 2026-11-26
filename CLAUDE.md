@@ -350,7 +350,12 @@ date range reaches is the bank's decision (typically only from contract setup, l
 `--ebics-haa` (`ebics_cli::haa` in `src/main.rs`) reuses the generic `ebics_download::download` with order
 type `HAA` (no ZIP — the order data is `HAAResponseOrderData` XML, saved as `haa.xml` in the key dir).
 At UBS the subscriber currently has **HAC, PTK, Z53, Z54** — no securities order type (no MT535/semt.002,
-no eCH-0196), so Wertschriften still come from the Vermögensausweis PDF / eSteuerauszug. `Z54`
+no eCH-0196), so Wertschriften still come from the Vermögensausweis PDF / eSteuerauszug.
+Securities data at UBS is a separate contract, **UBS AssetLink** (EBICS or SFTP pull, SWIFT or CSV,
+available to GmbH and private clients) with its own order types — `ZAH` (AI535 = MT535 statement of
+holdings), `ZAN` (MT566 corporate actions), `ZAG` (MT515), `ZAQ` (MT941), `ZDF` (PDF/A e-documents);
+no eCH-0196 listed. Requested by the owner (Nov 2026), not contracted/implemented yet; would reuse
+`ebics_download::download` and need an MT535 parser. `Z54`
 (camt.054) is implemented as `ebics_cli::fetch_camt("Z54", …)` (shared with Z53); camt.053 batch
 credits (`NtryDtls/Btch`, e.g. QR reference) carry no payer — `--from-camt` resolves them from the
 camt.054 files in the same folder (see `src/camt054.rs`). `extract_statements_or_xml` also accepts a

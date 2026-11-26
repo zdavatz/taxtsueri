@@ -256,6 +256,13 @@ Sobald die Bank den Zugang freigeschaltet hat:
   eSteuerauszug eCH-0196) sind über EBICS nicht freigeschaltet — sie kommen weiterhin aus
   dem Vermögensausweis-PDF (`--from-vermoegensausweis`) bzw. dem eSteuerauszug
   (`--from-pdf` / `--from-ech0196`).
+  Depotdaten gibt es bei der UBS über den separaten Dienst **UBS AssetLink** (auch für GmbH
+  und Privatpersonen; Kanal EBICS oder SFTP-Pull, Formate SWIFT oder CSV; Vertrag nötig).
+  Er hat eigene EBICS-Auftragsarten, u. a. `ZAH` (MT535, Depotauszug), `ZAN` (MT566,
+  Corporate Actions), `ZAG` (MT515, Börsenabrechnungen), `ZAQ` (MT941) und `ZDF`
+  (E-Dokumente als PDF/A); ein eCH-0196-eSteuerauszug ist nicht aufgeführt. Noch nicht
+  umgesetzt — der Download liefe über denselben generischen EBICS-Client, neu wäre ein
+  MT535-Parser.
 
 Wie weit ein Zeitraum zurückreichen kann, bestimmt die Bank, nicht das Protokoll: Sie
 liefert nur, was sie für den EBICS-Kanal bereithält — in der Regel erst ab der
