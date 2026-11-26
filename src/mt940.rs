@@ -29,7 +29,7 @@ pub struct Balance {
     pub amount_cents: i64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Transaction {
     pub value_date: String,
     pub credit: bool,

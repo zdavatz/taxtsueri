@@ -14,160 +14,216 @@ use serde::Deserialize;
 // --- camt.053-Teilbaum (nur die genutzten Elemente; Namespace wird ignoriert) ---
 
 #[derive(Debug, Deserialize)]
-struct Document {
+pub(crate) struct Document {
     #[serde(rename = "BkToCstmrStmt")]
-    msg: BkToCstmrStmt,
+    pub(crate) msg: BkToCstmrStmt,
 }
 
 #[derive(Debug, Deserialize)]
-struct BkToCstmrStmt {
+pub(crate) struct BkToCstmrStmt {
     #[serde(rename = "Stmt", default)]
-    stmt: Vec<Stmt>,
+    pub(crate) stmt: Vec<Stmt>,
 }
 
 #[derive(Debug, Deserialize)]
-struct Stmt {
+pub(crate) struct Stmt {
     #[serde(rename = "Acct", default)]
-    acct: Option<Acct>,
+    pub(crate) acct: Option<Acct>,
     #[serde(rename = "Bal", default)]
-    bal: Vec<Bal>,
+    pub(crate) bal: Vec<Bal>,
     #[serde(rename = "Ntry", default)]
-    ntry: Vec<Ntry>,
+    pub(crate) ntry: Vec<Ntry>,
 }
 
 #[derive(Debug, Deserialize)]
-struct Acct {
+pub(crate) struct Acct {
     #[serde(rename = "Id", default)]
-    id: Option<AcctId>,
+    pub(crate) id: Option<AcctId>,
 }
 
 #[derive(Debug, Deserialize)]
-struct AcctId {
+pub(crate) struct AcctId {
     #[serde(rename = "IBAN", default)]
-    iban: Option<String>,
+    pub(crate) iban: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
-struct Amt {
+pub(crate) struct Amt {
     #[serde(rename = "@Ccy", default)]
-    ccy: String,
+    pub(crate) ccy: String,
     #[serde(rename = "$text", default)]
-    val: String,
+    pub(crate) val: String,
 }
 
 /// `<Dt><Dt>2026-06-01</Dt></Dt>` (Datum kann auch `DtTm` sein — hier genügt `Dt`).
 #[derive(Debug, Deserialize)]
-struct DtWrap {
+pub(crate) struct DtWrap {
     #[serde(rename = "Dt", default)]
-    dt: Option<String>,
+    pub(crate) dt: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
-struct Bal {
+pub(crate) struct Bal {
     #[serde(rename = "Tp")]
-    tp: BalTp,
+    pub(crate) tp: BalTp,
     #[serde(rename = "Amt")]
-    amt: Amt,
+    pub(crate) amt: Amt,
     #[serde(rename = "CdtDbtInd")]
-    cdt_dbt: String,
+    pub(crate) cdt_dbt: String,
     #[serde(rename = "Dt", default)]
-    dt: Option<DtWrap>,
+    pub(crate) dt: Option<DtWrap>,
 }
 
 #[derive(Debug, Deserialize)]
-struct BalTp {
+pub(crate) struct BalTp {
     #[serde(rename = "CdOrPrtry")]
-    code: CdOrPrtry,
+    pub(crate) code: CdOrPrtry,
 }
 
 #[derive(Debug, Deserialize)]
-struct CdOrPrtry {
+pub(crate) struct CdOrPrtry {
     #[serde(rename = "Cd", default)]
-    cd: Option<String>,
+    pub(crate) cd: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
-struct Ntry {
+pub(crate) struct Ntry {
     #[serde(rename = "Amt")]
-    amt: Amt,
+    pub(crate) amt: Amt,
     #[serde(rename = "CdtDbtInd")]
-    cdt_dbt: String,
+    pub(crate) cdt_dbt: String,
     #[serde(rename = "BookgDt", default)]
-    bookg_dt: Option<DtWrap>,
+    pub(crate) bookg_dt: Option<DtWrap>,
     #[serde(rename = "ValDt", default)]
-    val_dt: Option<DtWrap>,
+    pub(crate) val_dt: Option<DtWrap>,
     #[serde(rename = "AddtlNtryInf", default)]
-    addtl_inf: Option<String>,
+    pub(crate) addtl_inf: Option<String>,
     #[serde(rename = "BkTxCd", default)]
-    bk_tx_cd: Option<BkTxCd>,
+    pub(crate) bk_tx_cd: Option<BkTxCd>,
     #[serde(rename = "NtryDtls", default)]
-    dtls: Vec<NtryDtls>,
+    pub(crate) dtls: Vec<NtryDtls>,
+    #[serde(rename = "AcctSvcrRef", default)]
+    pub(crate) acct_svcr_ref: Option<String>,
+    /// Verweis auf die camt.054 mit den Einzelheiten einer Sammelbuchung.
+    #[serde(rename = "AddtlInfInd", default)]
+    pub(crate) addtl_inf_ind: Option<AddtlInfInd>,
 }
 
 #[derive(Debug, Deserialize)]
-struct BkTxCd {
+pub(crate) struct AddtlInfInd {
+    #[serde(rename = "MsgId", default)]
+    pub(crate) msg_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct BkTxCd {
     #[serde(rename = "Prtry", default)]
-    prtry: Option<Prtry>,
+    pub(crate) prtry: Option<Prtry>,
 }
 
 #[derive(Debug, Deserialize)]
-struct Prtry {
+pub(crate) struct Prtry {
     #[serde(rename = "Cd", default)]
-    cd: Option<String>,
+    pub(crate) cd: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
-struct NtryDtls {
+pub(crate) struct NtryDtls {
+    #[serde(rename = "Btch", default)]
+    pub(crate) btch: Option<Btch>,
     #[serde(rename = "TxDtls", default)]
-    tx: Vec<TxDtls>,
+    pub(crate) tx: Vec<TxDtls>,
 }
 
+/// Sammelbuchung: die Einzelzahlungen stehen nur in der camt.054.
 #[derive(Debug, Deserialize)]
-struct TxDtls {
+pub(crate) struct Btch {}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct TxDtls {
+    #[serde(rename = "Amt", default)]
+    pub(crate) amt: Option<Amt>,
+    #[serde(rename = "AmtDtls", default)]
+    pub(crate) amt_dtls: Option<AmtDtls>,
+    #[serde(rename = "CdtDbtInd", default)]
+    pub(crate) cdt_dbt: Option<String>,
     #[serde(rename = "RltdPties", default)]
-    pties: Option<RltdPties>,
+    pub(crate) pties: Option<RltdPties>,
     #[serde(rename = "RmtInf", default)]
-    rmt: Option<RmtInf>,
+    pub(crate) rmt: Option<RmtInf>,
 }
 
 #[derive(Debug, Deserialize)]
-struct RltdPties {
+pub(crate) struct AmtDtls {
+    #[serde(rename = "TxAmt", default)]
+    pub(crate) tx_amt: Option<TxAmt>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct TxAmt {
+    #[serde(rename = "Amt")]
+    pub(crate) amt: Amt,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct RltdPties {
     #[serde(rename = "Dbtr", default)]
-    dbtr: Option<Party>,
+    pub(crate) dbtr: Option<Party>,
     #[serde(rename = "Cdtr", default)]
-    cdtr: Option<Party>,
+    pub(crate) cdtr: Option<Party>,
 }
 
 #[derive(Debug, Deserialize)]
-struct Party {
+pub(crate) struct Party {
+    /// camt.053.001.08: `Dbtr/Pty/Nm`.
     #[serde(rename = "Pty", default)]
-    pty: Option<PartyDetail>,
-}
-
-#[derive(Debug, Deserialize)]
-struct PartyDetail {
+    pub(crate) pty: Option<PartyDetail>,
+    /// camt.053/054.001.04: `Dbtr/Nm` direkt.
     #[serde(rename = "Nm", default)]
-    nm: Option<String>,
+    pub(crate) nm: Option<String>,
     #[serde(rename = "PstlAdr", default)]
-    adr: Option<PstlAdr>,
+    pub(crate) adr: Option<PstlAdr>,
 }
 
 #[derive(Debug, Deserialize)]
-struct PstlAdr {
+pub(crate) struct PartyDetail {
+    #[serde(rename = "Nm", default)]
+    pub(crate) nm: Option<String>,
+    #[serde(rename = "PstlAdr", default)]
+    pub(crate) adr: Option<PstlAdr>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct PstlAdr {
     #[serde(rename = "AdrLine", default)]
-    adr_line: Vec<String>,
+    pub(crate) adr_line: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
-struct RmtInf {
+pub(crate) struct RmtInf {
     #[serde(rename = "Ustrd", default)]
-    ustrd: Vec<String>,
+    pub(crate) ustrd: Vec<String>,
+    #[serde(rename = "Strd", default)]
+    pub(crate) strd: Vec<Strd>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct Strd {
+    #[serde(rename = "CdtrRefInf", default)]
+    pub(crate) cdtr_ref: Option<CdtrRefInf>,
+}
+
+/// Strukturierte Referenz, z. B. die QR-Referenz einer QR-Rechnung.
+#[derive(Debug, Deserialize)]
+pub(crate) struct CdtrRefInf {
+    #[serde(rename = "Ref", default)]
+    pub(crate) reference: Option<String>,
 }
 
 // --- Mapping camt.053 → mt940::Statement ---
 
 /// Dezimaler CHF-Betrag ("150", "73.47", "1200.5") → Rappen.
-fn amount_to_cents(s: &str) -> i64 {
+pub(crate) fn amount_to_cents(s: &str) -> i64 {
     let s = s.trim();
     let neg = s.starts_with('-');
     let s = s.trim_start_matches('-');
@@ -187,19 +243,41 @@ fn amount_to_cents(s: &str) -> i64 {
 }
 
 impl Party {
-    fn name(&self) -> Option<String> {
-        let d = self.pty.as_ref()?;
-        if let Some(n) = &d.nm {
-            return Some(n.clone());
-        }
-        d.adr
-            .as_ref()
-            .and_then(|a| a.adr_line.first().cloned())
+    /// Name der Partei — `Nm`, sonst die erste `AdrLine` (so liefert die UBS bei
+    /// E-Banking-Zahlungen den Zahler). Beide Formen: mit und ohne `Pty`.
+    pub(crate) fn name(&self) -> Option<String> {
+        let (nm, adr) = match &self.pty {
+            Some(d) => (&d.nm, &d.adr),
+            None => (&self.nm, &self.adr),
+        };
+        nm.clone().or_else(|| adr.as_ref().and_then(|a| a.adr_line.first().cloned()))
     }
 }
 
-/// Parst **eine** camt.053-XML in eine [`Statement`].
+impl TxDtls {
+    /// Betrag der Einzeltransaktion (`Amt`, sonst `AmtDtls/TxAmt/Amt`), in Rappen.
+    pub(crate) fn amount_cents(&self) -> Option<i64> {
+        self.amt
+            .as_ref()
+            .or(self.amt_dtls.as_ref().and_then(|d| d.tx_amt.as_ref()).map(|t| &t.amt))
+            .map(|a| amount_to_cents(&a.val))
+    }
+
+    /// Strukturierte Referenz (QR-/Creditor-Referenz), falls vorhanden.
+    pub(crate) fn reference(&self) -> Option<String> {
+        self.rmt.as_ref()?.strd.iter().find_map(|s| s.cdtr_ref.as_ref()?.reference.clone())
+    }
+}
+
+/// Parst **eine** camt.053-XML in eine [`Statement`]. Sammelbuchungen bleiben eine
+/// Zeile — mit [`parse_with`] werden sie aus camt.054 in Einzelzahlungen aufgelöst.
 pub fn parse(xml: &str) -> Result<Statement, String> {
+    parse_with(xml, &BatchDetails::default())
+}
+
+/// Wie [`parse`], ersetzt aber jede Sammelbuchung, zu der `details` die Einzelzahlungen
+/// kennt (camt.054, gleicher Betrag), durch diese Einzelzahlungen.
+pub fn parse_with(xml: &str, details: &BatchDetails) -> Result<Statement, String> {
     let doc: Document = quick_xml::de::from_str(xml).map_err(|e| format!("camt.053: {e}"))?;
     let stmt = doc
         .msg
@@ -233,7 +311,13 @@ pub fn parse(xml: &str) -> Result<Statement, String> {
     let opening = balance(&["OPBD", "PRCD"]);
     let closing = balance(&["CLBD"]);
 
-    let transactions = stmt.ntry.into_iter().map(ntry_to_tx).collect();
+    let mut transactions = Vec::new();
+    for n in stmt.ntry {
+        match details.resolve(&account, &n) {
+            Some(single) => transactions.extend(single.iter().cloned()),
+            None => transactions.push(ntry_to_tx(n)),
+        }
+    }
 
     Ok(Statement {
         account,
@@ -243,25 +327,48 @@ pub fn parse(xml: &str) -> Result<Statement, String> {
     })
 }
 
-fn ntry_to_tx(n: Ntry) -> Transaction {
-    let credit = n.cdt_dbt == "CRDT";
-    // Gegenpartei: bei Gutschrift der Zahler (Dbtr), bei Belastung der Empfänger (Cdtr).
-    let mut counterparty = None;
-    let mut remittance: Vec<String> = Vec::new();
-    if let Some(dtls) = n.dtls.into_iter().next() {
-        if let Some(tx) = dtls.tx.into_iter().next() {
-            if let Some(p) = tx.pties {
-                counterparty = if credit {
-                    p.dbtr.and_then(|d| d.name())
-                } else {
-                    p.cdtr.and_then(|c| c.name())
-                };
-            }
-            if let Some(r) = tx.rmt {
-                remittance = r.ustrd;
-            }
-        }
+impl Ntry {
+    pub(crate) fn credit(&self) -> bool {
+        self.cdt_dbt == "CRDT"
     }
+
+    pub(crate) fn amount_cents(&self) -> i64 {
+        amount_to_cents(&self.amt.val)
+    }
+
+    pub(crate) fn date(&self) -> String {
+        self.val_dt
+            .as_ref()
+            .and_then(|d| d.dt.clone())
+            .or_else(|| self.bookg_dt.as_ref().and_then(|d| d.dt.clone()))
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn kind(&self) -> String {
+        self.bk_tx_cd.as_ref().and_then(|b| b.prtry.as_ref()).and_then(|p| p.cd.clone()).unwrap_or_default()
+    }
+
+    /// Ist das eine Sammelbuchung (`NtryDtls/Btch`)?
+    pub(crate) fn is_batch(&self) -> bool {
+        self.dtls.iter().any(|d| d.btch.is_some())
+    }
+}
+
+/// Eine Buchung aus Kopf (`Ntry`) und — falls vorhanden — den Einzelheiten einer
+/// Transaktion (`TxDtls`). `amount_cents`/`credit` übersteuern den Kopf, wenn die
+/// Einzeltransaktion eigene Werte trägt (Einzelzahlung einer Sammelbuchung).
+pub(crate) fn tx_from(n: &Ntry, tx: Option<&TxDtls>) -> Transaction {
+    let credit = tx.and_then(|t| t.cdt_dbt.as_deref()).map(|c| c == "CRDT").unwrap_or_else(|| n.credit());
+    // Gegenpartei: bei Gutschrift der Zahler (Dbtr), bei Belastung der Empfänger (Cdtr).
+    let counterparty = tx.and_then(|t| t.pties.as_ref()).and_then(|p| {
+        if credit {
+            p.dbtr.as_ref().and_then(|d| d.name())
+        } else {
+            p.cdtr.as_ref().and_then(|c| c.name())
+        }
+    });
+    let remittance: Vec<String> = tx.and_then(|t| t.rmt.as_ref()).map(|r| r.ustrd.clone()).unwrap_or_default();
+    let reference = tx.and_then(|t| t.reference());
     // Beschreibung aus strukturierten Feldern zusammensetzen — Futter für category().
     let mut parts: Vec<String> = Vec::new();
     if let Some(c) = &counterparty {
@@ -271,21 +378,31 @@ fn ntry_to_tx(n: Ntry) -> Transaction {
         parts.push(a.clone());
     }
     parts.extend(remittance);
+    if let Some(r) = reference {
+        parts.push(format!("Ref {r}"));
+    }
     let description = parts.join(" ");
 
     Transaction {
-        value_date: n
-            .val_dt
-            .and_then(|d| d.dt)
-            .or_else(|| n.bookg_dt.and_then(|d| d.dt))
-            .unwrap_or_default(),
+        value_date: n.date(),
         credit,
-        amount_cents: amount_to_cents(&n.amt.val),
-        kind: n.bk_tx_cd.and_then(|b| b.prtry).and_then(|p| p.cd).unwrap_or_default(),
+        amount_cents: tx.and_then(|t| t.amount_cents()).unwrap_or_else(|| n.amount_cents()),
+        kind: n.kind(),
         booking_type: counterparty.unwrap_or_else(|| n.addtl_inf.clone().unwrap_or_default()),
         description,
     }
 }
+
+fn ntry_to_tx(n: Ntry) -> Transaction {
+    let first = n.dtls.first().and_then(|d| d.tx.first());
+    let mut t = tx_from(&n, first);
+    // Der Kopf gilt: eine einzelne TxDtls darf Betrag/Richtung der Buchung nicht ändern.
+    t.credit = n.credit();
+    t.amount_cents = n.amount_cents();
+    t
+}
+
+pub use crate::camt054::BatchDetails;
 
 /// Fasst die Tagesauszüge **eines** Kontos zusammen: Buchungen chronologisch
 /// zusammengefügt, Eröffnungssaldo vom frühesten Tag, Schlusssaldo vom spätesten.
@@ -312,12 +429,17 @@ fn aggregate(mut stmts: Vec<Statement>) -> Statement {
 /// liefert **je Konto** eine aggregierte [`Statement`], nach IBAN sortiert. Auszüge
 /// verschiedener Konten werden nie vermischt — ihre Salden hätten nichts miteinander zu tun.
 pub fn parse_by_account(xmls: &[String]) -> Result<Vec<Statement>, String> {
+    parse_by_account_with(xmls, &BatchDetails::default())
+}
+
+/// Wie [`parse_by_account`], mit Auflösung der Sammelbuchungen aus camt.054.
+pub fn parse_by_account_with(xmls: &[String], details: &BatchDetails) -> Result<Vec<Statement>, String> {
     if xmls.is_empty() {
         return Err("keine camt.053-Dateien".into());
     }
     let mut by_account: std::collections::BTreeMap<String, Vec<Statement>> = std::collections::BTreeMap::new();
     for xml in xmls {
-        let stmt = parse(xml)?;
+        let stmt = parse_with(xml, details)?;
         by_account.entry(stmt.account.clone()).or_default().push(stmt);
     }
     Ok(by_account.into_values().map(aggregate).collect())

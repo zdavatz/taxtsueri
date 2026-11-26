@@ -107,6 +107,7 @@ cargo run --features ebics -- --ebics-init                   # EBICS: INI + HIA 
 cargo run --features ebics -- --ebics-hpb                    # EBICS: Bankschlüssel abholen + gegen das Bankparameterdaten-Blatt prüfen
 cargo run --features ebics -- --ebics-z53                    # EBICS: alle noch nicht abgeholten camt.053-Auszüge → camt/<IBAN>/
 cargo run --features ebics -- --ebics-z53 --von 2026-01-01 --bis 2026-06-30   # EBICS: Auszüge eines Zeitraums
+cargo run --features ebics -- --ebics-z54                    # EBICS: camt.054-Avise (Einzelzahlungen von Sammelbuchungen) → camt/<IBAN>/
 cargo run --features ebics -- --ebics-haa                    # EBICS: für den Teilnehmer abrufbare Auftragsarten (HAA)
 cargo run -- --from-mt940 konto.mt940 --from-vermoegensausweis depot.pdf  # kombiniert → eCH-0119 (MT940-Konto = Basis + Wertschriften)
 cargo run -- --from-mt940 konto.mt940 --wertschriften 38628 # → data/Cash-Flow-Rechnung.pdf (Bilanz + ER, Entwurf z. Hd. Vermögensverwalter)
@@ -184,6 +185,14 @@ Konten, listet taxtsueri sie mit Zeitraum und Anzahl Buchungen auf und verlangt
 `--konto <IBAN>`. Gelesen werden die Versionen `camt.053.001.08` (E-Banking-Export)
 und `camt.053.001.04` (so liefert die UBS über EBICS).
 
+**Sammelbuchungen und camt.054:** Gesammelte Gutschriften (z. B. QR-Rechnungen) stehen im
+camt.053 nur als eine Zeile mit dem Total (`NtryDtls/Btch`), ohne Zahler. Liegen im
+Verzeichnis auch **camt.054**-Avise (per `--ebics-z54` abgeholt), erkennt `--from-camt` sie
+und ersetzt jede Sammelbuchung durch ihre Einzelzahlungen — mit Zahler, QR-/Creditor-
+Referenz und Betrag. Zugeordnet wird je Konto über die Nachrichten-ID (camt.053
+`AddtlInfInd/MsgId` = camt.054 `GrpHdr/MsgId`) plus Betrag, ersatzweise über die
+`AcctSvcrRef`; ersetzt wird nur, wenn die Einzelbeträge genau das Total ergeben.
+
 ### EBICS-Initialisierung (`--ebics-init`, Feature `ebics`)
 
 Damit die camt.053-Auszüge nicht mehr von Hand aus dem E-Banking exportiert werden
@@ -221,7 +230,7 @@ Passwort) zusammen mit `state.json` und den gesendeten Requests/Antworten. Sie w
 Requests nur nach `data/`. Die Requests validieren gegen die offiziellen EBICS-Schemas
 in `schema/ebics/` (`cargo test --features ebics`).
 
-### EBICS-Abruf der Kontoauszüge (`--ebics-hpb`, `--ebics-z53`, `--ebics-haa`)
+### EBICS-Abruf der Kontoauszüge (`--ebics-hpb`, `--ebics-z53`, `--ebics-z54`, `--ebics-haa`)
 
 Sobald die Bank den Zugang freigeschaltet hat:
 
@@ -235,6 +244,10 @@ Sobald die Bank den Zugang freigeschaltet hat:
   `--von`/`--bis` (JJJJ-MM-TT) ein bestimmter Zeitraum. Vorhandene Dateien werden nicht
   überschrieben. Fehlen die Bankschlüssel noch, läuft `HPB` automatisch vorweg. Danach
   wie gewohnt `cargo run -- --from-camt camt/ [--konto <IBAN>]`.
+- **`--ebics-z54`** holt genauso die **camt.054**-Avise (Auftragsart `Z54`, gleiche Optionen)
+  nach `camt/<IBAN>/`. Sie enthalten die Einzelzahlungen der Sammelbuchungen, die
+  `--from-camt` dann anstelle der Sammelzeile auswertet (siehe oben). Liefert die Bank
+  statt eines ZIPs eine einzelne XML-Datei, wird sie als `Z54_<Zeitstempel>.xml` abgelegt.
 - **`--ebics-haa`** fragt mit der Auftragsart `HAA` ab, welche Abhol-Auftragsarten die Bank
   für diesen Teilnehmer freigeschaltet hat, und gibt die Liste aus (Rohantwort als `haa.xml`
   im Schlüsselverzeichnis). Bei der UBS sind das derzeit `HAC` (Statusberichte zu
@@ -479,14 +492,12 @@ konfessionslos». Diese verifizierten Codes stehen als Konstanten bereit
 - PDF417-Barcode-**Bild**decoder für Scan-PDFs (heute: eingebettetes XML +
   JSON `Document`).
 - Tatsächliche Übermittlung an ZHprivateTax (interaktives Portal, keine API).
-- EBICS: `--ebics-init`, `--ebics-hpb`, `--ebics-z53` (ohne Zeitraum) und `--ebics-haa`
+- EBICS: `--ebics-init`, `--ebics-hpb`, `--ebics-z53`, `--ebics-z54` (beide ohne Zeitraum) und `--ebics-haa`
   sind gegen eine echte Bank gelaufen. Nicht gezielt gegen
   eine echte Bank geprüft sind der Abruf mit `--von`/`--bis` und grosse, in mehrere
   Segmente geteilte Antworten; beides decken nur die Tests mit der simulierten Bank ab.
 - EBICS: Die Authentifikationssignatur der **Bank** auf den Antworten wird nicht
   geprüft; dafür fehlt ein allgemeiner XML-Kanonisierer (C14N).
-- EBICS: Abruf der Gutschriftsanzeigen camt.054 (`Z54`, bei der UBS freigeschaltet), um
-  Sammelbuchungen (z. B. QR-Referenz-Gutschriften) im camt.053 nach Zahler aufzuschlüsseln.
 
 ## Lizenz
 

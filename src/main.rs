@@ -21,12 +21,14 @@
 //!                                       Bankparameterdaten-Blatt prüfen
 //!   taxtsueri --ebics-z53 [--von JJJJ-MM-TT --bis JJJJ-MM-TT]
 //!                                       camt.053-Kontoauszüge per EBICS nach camt/<IBAN>/ holen
+//!   taxtsueri --ebics-z54 [--von JJJJ-MM-TT --bis JJJJ-MM-TT]
+//!                                       camt.054 (Einzelheiten zu Sammelbuchungen) → camt/<IBAN>/
 //!   taxtsueri --ebics-haa               die für den Teilnehmer abrufbaren Auftragsarten (HAA)
 //!
 //! `data/` (Eingabe + XML + Paket) enthält Personendaten und ist gitignored.
 
 use taxtsueri::{
-    barcode, camt053, code128, dataset, ech0196, model, model_mwst, model_zh, mt940, mwst, pdf,
+    barcode, camt053, camt054, code128, dataset, ech0196, model, model_mwst, model_zh, mt940, mwst, pdf,
     pdf417, pdf_report, settings, sheet, submit, vermoegensausweis,
 };
 // dataset_jp/model_jp werden in run_jp referenziert.
@@ -100,6 +102,8 @@ struct Args {
     ebics_hpb: bool,
     /// camt.053-Kontoauszüge (Z53) abholen und nach `camt/` entpacken.
     ebics_z53: bool,
+    /// camt.054-Avise (Z54, Einzelzahlungen von Sammelbuchungen) abholen, nach `camt/`.
+    ebics_z54: bool,
     /// Abrufbare Auftragsarten (HAA) anzeigen.
     ebics_haa: bool,
     /// Zeitraum für `--ebics-z53` (JJJJ-MM-TT); ohne Angabe alle noch nicht abgeholten Auszüge.
@@ -178,6 +182,7 @@ fn parse_args() -> Result<Args, String> {
             "--dry-run" => a.dry_run = true,
             "--ebics-hpb" => a.ebics_hpb = true,
             "--ebics-z53" => a.ebics_z53 = true,
+            "--ebics-z54" => a.ebics_z54 = true,
             "--ebics-haa" => a.ebics_haa = true,
             "--von" => a.von = Some(it.next().ok_or("--von erwartet ein Datum (JJJJ-MM-TT)")?),
             "--bis" => a.bis = Some(it.next().ok_or("--bis erwartet ein Datum (JJJJ-MM-TT)")?),
@@ -197,7 +202,7 @@ fn main() -> ExitCode {
         }
     };
 
-    if args.ebics_init || args.ebics_hpb || args.ebics_z53 || args.ebics_haa {
+    if args.ebics_init || args.ebics_hpb || args.ebics_z53 || args.ebics_z54 || args.ebics_haa {
         return run_ebics(&args);
     }
 
@@ -503,7 +508,8 @@ fn run_ebics(_args: &Args) -> ExitCode {
 }
 
 /// EBICS-Befehle: `--ebics-init` (Schlüssel, `INI` + `HIA`, INI-Brief), `--ebics-hpb`
-/// (Bankschlüssel), `--ebics-z53` (camt.053-Auszüge nach `camt/`) und `--ebics-haa`
+/// (Bankschlüssel), `--ebics-z53`/`--ebics-z54` (camt.053-Auszüge bzw. camt.054-Avise
+/// nach `camt/`) und `--ebics-haa`
 /// (abrufbare Auftragsarten).
 #[cfg(feature = "ebics")]
 fn run_ebics(args: &Args) -> ExitCode {
@@ -513,8 +519,10 @@ fn run_ebics(args: &Args) -> ExitCode {
         ebics_cli::hpb()
     } else if args.ebics_haa {
         ebics_cli::haa()
+    } else if args.ebics_z54 {
+        ebics_cli::fetch_camt("Z54", args.von.as_deref(), args.bis.as_deref())
     } else {
-        ebics_cli::z53(args.von.as_deref(), args.bis.as_deref())
+        ebics_cli::fetch_camt("Z53", args.von.as_deref(), args.bis.as_deref())
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -531,7 +539,7 @@ mod ebics_cli {
     use taxtsueri::ebics::{self, KeyKind, Keys, Params, Response};
     use taxtsueri::ebics_download::{self, BankKeys, DateRange};
     use taxtsueri::settings::{self, EbicsSettings};
-    use taxtsueri::{camt053, ebics_brief};
+    use taxtsueri::{camt053, camt054, ebics_brief};
 
     /// Zielverzeichnis der abgeholten camt.053-Dateien (gitignored); je Konto ein
     /// Unterordner mit der IBAN als Namen.
@@ -686,7 +694,14 @@ mod ebics_cli {
         Ok(())
     }
 
-    pub fn z53(von: Option<&str>, bis: Option<&str>) -> Result<(), String> {
+    /// `Z53` (camt.053-Kontoauszüge) oder `Z54` (camt.054-Avise zu Sammelbuchungen)
+    /// abholen und nach `camt/<IBAN>/` entpacken.
+    pub fn fetch_camt(order: &str, von: Option<&str>, bis: Option<&str>) -> Result<(), String> {
+        let (what, format) = match order {
+            "Z53" => ("Kontoauszüge", "camt.053"),
+            "Z54" => ("Avise (Einzelheiten zu Sammelbuchungen)", "camt.054"),
+            _ => return Err(format!("{order}: keine camt-Auftragsart")),
+        };
         let range = match (von, bis) {
             (Some(v), Some(b)) => Some(DateRange::new(v, b)?),
             (None, None) => None,
@@ -699,32 +714,41 @@ mod ebics_cli {
             None => fetch_bank_keys(&cx, &keys)?,
         };
         match &range {
-            Some(r) => println!("Z53: Kontoauszüge {} bis {} …", r.start, r.end),
-            None => println!("Z53: alle noch nicht abgeholten Kontoauszüge …"),
+            Some(r) => println!("{order}: {what} {} bis {} …", r.start, r.end),
+            None => println!("{order}: alle noch nicht abgeholten {what} …"),
         }
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let fallback = format!("{order}_{stamp}.xml");
         let extracted = ebics_download::download(
             &cx.params,
             &keys,
             &bank,
-            "Z53",
+            order,
             range.as_ref(),
             &mut |xml| send(&cx, xml),
-            |zip| ebics_download::extract_statements(zip, Path::new(CAMT_DIR)),
+            |zip| ebics_download::extract_statements_or_xml(zip, Path::new(CAMT_DIR), &fallback),
         )?;
         let Some(extracted) = extracted else {
-            println!("Z53: Die Bank hat dafür keine Auszüge bereit.");
+            println!("{order}: Die Bank hat dafür keine Daten bereit.");
             return Ok(());
         };
         println!(
-            "Z53: {} neue Datei(en) in {CAMT_DIR}/, {} bereits vorhanden.",
+            "{order}: {} neue Datei(en) in {CAMT_DIR}/, {} bereits vorhanden.",
             extracted.written.len(),
             extracted.skipped.len()
         );
         for name in &extracted.written {
             let path = Path::new(CAMT_DIR).join(name);
-            let note = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|x| camt053::parse(&x)) {
-                Ok(_) => String::new(),
-                Err(e) => format!("  (nicht als camt.053 lesbar: {e})"),
+            let readable = std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|x| {
+                if camt054::is_notification(&x) {
+                    camt054::parse(&x).map(|_| ())
+                } else {
+                    camt053::parse(&x).map(|_| ())
+                }
+            });
+            let note = match readable {
+                Ok(()) => String::new(),
+                Err(e) => format!("  (nicht als {format} lesbar: {e})"),
             };
             println!("  {name}{note}");
         }
@@ -772,8 +796,19 @@ fn run_camt(path: &str, konto: Option<&str>, wertschriften_chf: Option<i64>) -> 
             }
         }
     }
+    let (notifications, xmls): (Vec<String>, Vec<String>) = xmls.into_iter().partition(|x| camt054::is_notification(x));
     println!("camt.053: {} Tagesdatei(en) eingelesen.", xmls.len());
-    let mut accounts = match camt053::parse_by_account(&xmls) {
+    let details = match camt054::BatchDetails::from_xmls(&notifications) {
+        Ok(d) => d,
+        Err(e) => {
+            eprintln!("camt.054 nicht lesbar: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if !notifications.is_empty() {
+        println!("camt.054: {} Avis-Datei(en) — Sammelbuchungen werden in Einzelzahlungen aufgelöst.", notifications.len());
+    }
+    let mut accounts = match camt053::parse_by_account_with(&xmls, &details) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("camt.053 nicht lesbar: {e}");

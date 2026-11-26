@@ -7,6 +7,7 @@
 
 pub mod barcode;
 pub mod camt053;
+pub mod camt054;
 pub mod code128;
 pub mod dataset;
 pub mod dataset_jp;

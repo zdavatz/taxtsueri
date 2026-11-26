@@ -453,19 +453,36 @@ pub struct Extracted {
     pub skipped: Vec<String>,
 }
 
-/// Unterordner für einen Auszug: die IBAN aus dem camt.053, damit die Auszüge
-/// verschiedener Konten getrennt bleiben. Ist die Datei kein lesbares camt.053 oder
-/// die IBAN kein reiner Buchstaben-/Ziffernname, bleibt sie im Zielverzeichnis selbst.
+/// Unterordner für einen Auszug: die IBAN aus dem camt.053 bzw. camt.054, damit die
+/// Dateien verschiedener Konten getrennt bleiben. Ist die Datei weder ein lesbares
+/// camt.053 noch camt.054 oder die IBAN kein reiner Buchstaben-/Ziffernname, bleibt sie
+/// im Zielverzeichnis selbst.
 fn account_folder(content: &[u8]) -> Option<String> {
-    let account = crate::camt053::parse(&String::from_utf8_lossy(content)).ok()?.account;
+    let xml = String::from_utf8_lossy(content);
+    let account = if crate::camt054::is_notification(&xml) {
+        crate::camt054::parse(&xml).ok()?.into_iter().map(|n| n.account).find(|a| !a.is_empty())?
+    } else {
+        crate::camt053::parse(&xml).ok()?.account
+    };
     (!account.is_empty() && account.chars().all(|c| c.is_ascii_alphanumeric())).then_some(account)
 }
 
-/// Entpackt das ZIP eines `Z53`-Abrufs nach `dir/<IBAN>/`. Vorhandene Dateien werden
-/// nicht überschrieben; Verzeichnisanteile in den ZIP-Namen werden verworfen.
+/// Entpackt das ZIP eines `Z53`/`Z54`-Abrufs nach `dir/<IBAN>/`. Vorhandene Dateien
+/// werden nicht überschrieben; Verzeichnisanteile in den ZIP-Namen werden verworfen.
+/// Liefert die Bank statt eines ZIPs direkt eine XML-Datei, wird sie als
+/// `<fallback_name>` abgelegt.
 pub fn extract_statements(zip_bytes: &[u8], dir: &Path) -> Result<Extracted, String> {
-    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).map_err(|e| format!("ZIP nicht lesbar: {e}"))?;
+    extract_statements_or_xml(zip_bytes, dir, "auszug.xml")
+}
+
+/// Wie [`extract_statements`], mit dem Dateinamen für eine unverpackte XML-Antwort.
+pub fn extract_statements_or_xml(zip_bytes: &[u8], dir: &Path, fallback_name: &str) -> Result<Extracted, String> {
     let mut out = Extracted::default();
+    if zip_bytes.trim_ascii_start().starts_with(b"<") {
+        store(zip_bytes.to_vec(), fallback_name.to_string(), dir, &mut out)?;
+        return Ok(out);
+    }
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).map_err(|e| format!("ZIP nicht lesbar: {e}"))?;
     for i in 0..archive.len() {
         let mut file = archive.by_index(i).map_err(|e| format!("ZIP-Eintrag {i}: {e}"))?;
         if file.is_dir() {
@@ -476,25 +493,42 @@ pub fn extract_statements(zip_bytes: &[u8], dir: &Path) -> Result<Extracted, Str
         };
         let mut content = Vec::new();
         file.read_to_end(&mut content).map_err(|e| format!("{name}: {e}"))?;
-        let (folder, relative) = match account_folder(&content) {
-            Some(account) => (dir.join(&account), format!("{account}/{name}")),
-            None => (dir.to_path_buf(), name.clone()),
-        };
-        let target = folder.join(&name);
-        if target.exists() {
-            out.skipped.push(relative);
-            continue;
-        }
-        std::fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
-        std::fs::write(&target, content).map_err(|e| format!("{}: {e}", target.display()))?;
-        out.written.push(relative);
+        store(content, name, dir, &mut out)?;
     }
     Ok(out)
+}
+
+/// Legt eine Datei unter `dir/<IBAN>/` (bzw. `dir/`) ab, ohne Vorhandenes zu überschreiben.
+fn store(content: Vec<u8>, name: String, dir: &Path, out: &mut Extracted) -> Result<(), String> {
+    let (folder, relative) = match account_folder(&content) {
+        Some(account) => (dir.join(&account), format!("{account}/{name}")),
+        None => (dir.to_path_buf(), name.clone()),
+    };
+    let target = folder.join(&name);
+    if target.exists() {
+        out.skipped.push(relative);
+        return Ok(());
+    }
+    std::fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+    std::fs::write(&target, content).map_err(|e| format!("{}: {e}", target.display()))?;
+    out.written.push(relative);
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plain_camt054_reply_lands_in_account_folder() {
+        let dir = std::env::temp_dir().join(format!("taxtsueri-z54-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let xml = br#"<Document><BkToCstmrDbtCdtNtfctn><GrpHdr><MsgId>M1</MsgId></GrpHdr><Ntfctn><Acct><Id><IBAN>CH9300762011623852957</IBAN></Id></Acct></Ntfctn></BkToCstmrDbtCdtNtfctn></Document>"#;
+        let out = extract_statements_or_xml(xml, &dir, "Z54_1.xml").unwrap();
+        assert_eq!(out.written, ["CH9300762011623852957/Z54_1.xml"]);
+        assert_eq!(extract_statements_or_xml(xml, &dir, "Z54_1.xml").unwrap().skipped.len(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn date_range_is_checked() {
