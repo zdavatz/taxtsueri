@@ -342,10 +342,12 @@ script — re-run the fetch script rather than editing XSDs by hand.
 the test fixtures of the open-source `node-ebics-client`, because ebics.org does not serve them under a
 stable URL. `tests/ebics.rs` validates every EBICS request against them.
 
-**EBICS status:** `--ebics-init`, `--ebics-hpb`, `--ebics-z53`, `--ebics-z54` (no date range) and `--ebics-haa` have
-all run successfully against a real bank — so the hand-written canonical form of the authentication
-signature and the E002 decryption are confirmed in practice. Still verified only against the simulated
-bank in `tests/ebics.rs`: a download with `--von`/`--bis` and large multi-segment responses (not deliberately exercised live). How far back a
+**EBICS status:** `--ebics-init`, `--ebics-hpb`, `--ebics-z53`, `--ebics-z54` (also with `--von`/`--bis`) and
+`--ebics-haa` have all run successfully against a real bank — so the hand-written canonical form of the
+authentication signature, the date-range `StandardOrderParams` and the E002 decryption are confirmed in
+practice. Still verified only against the simulated bank in `tests/ebics.rs`: large multi-segment responses.
+Bank fees appear in camt.053 only as a monthly total («Balance of service prices», `Y92`, `ACMT/MDOP/FEES`)
+without breakdown; no camt.054 advice and no fee order type (camt.086) is offered. How far back a
 date range reaches is the bank's decision (typically only from contract setup, limited retention).
 `--ebics-haa` (`ebics_cli::haa` in `src/main.rs`) reuses the generic `ebics_download::download` with order
 type `HAA` (no ZIP — the order data is `HAAResponseOrderData` XML, saved as `haa.xml` in the key dir).

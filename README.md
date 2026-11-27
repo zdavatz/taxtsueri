@@ -499,10 +499,12 @@ konfessionslos». Diese verifizierten Codes stehen als Konstanten bereit
 - PDF417-Barcode-**Bild**decoder für Scan-PDFs (heute: eingebettetes XML +
   JSON `Document`).
 - Tatsächliche Übermittlung an ZHprivateTax (interaktives Portal, keine API).
-- EBICS: `--ebics-init`, `--ebics-hpb`, `--ebics-z53`, `--ebics-z54` (beide ohne Zeitraum) und `--ebics-haa`
-  sind gegen eine echte Bank gelaufen. Nicht gezielt gegen
-  eine echte Bank geprüft sind der Abruf mit `--von`/`--bis` und grosse, in mehrere
-  Segmente geteilte Antworten; beides decken nur die Tests mit der simulierten Bank ab.
+- EBICS: `--ebics-init`, `--ebics-hpb`, `--ebics-z53`, `--ebics-z54` (auch mit `--von`/`--bis`) und
+  `--ebics-haa` sind gegen eine echte Bank gelaufen. Nicht gezielt gegen eine echte Bank geprüft
+  sind grosse, in mehrere Segmente geteilte Antworten; das decken nur die Tests mit der
+  simulierten Bank ab. Bankgebühren stehen im camt.053 nur als monatliches Total («Balance of
+  service prices») ohne Aufschlüsselung; eine Gebührenabrechnung (camt.086) bietet die UBS über
+  EBICS nicht an.
 - EBICS: Die Authentifikationssignatur der **Bank** auf den Antworten wird nicht
   geprüft; dafür fehlt ein allgemeiner XML-Kanonisierer (C14N).
 
