@@ -356,8 +356,11 @@ no eCH-0196), so Wertschriften still come from the Vermögensausweis PDF / eSteu
 Securities data at UBS is a separate contract, **UBS AssetLink** (EBICS or SFTP pull, SWIFT or CSV,
 available to GmbH and private clients) with its own order types — `ZAH` (AI535 = MT535 statement of
 holdings), `ZAN` (MT566 corporate actions), `ZAG` (MT515), `ZAQ` (MT941), `ZDF` (PDF/A e-documents);
-no eCH-0196 listed. Requested by the owner (Nov 2026), not contracted/implemented yet; would reuse
-`ebics_download::download` and need an MT535 parser. `Z54`
+no eCH-0196 listed (the tax statement would at best come as PDF via `ZDF`). AssetLink needs its **own EBICS
+subscriber** (not the KeyPort one) plus a fixed IP and costs about **USD 5'000/year** per UBS. Requested by the
+owner (Nov 2026), on hold until costs are settled; not implemented — would reuse `ebics_download::download`
+and need an MT535 parser. **UBS KeyPort (EBICS) itself is free of charge** (confirmed by UBS KeyPort Support,
+27.11.2026): no setup, recurring or per-download fee, nor for additionally attached accounts. `Z54`
 (camt.054) is implemented as `ebics_cli::fetch_camt("Z54", …)` (shared with Z53); camt.053 batch
 credits (`NtryDtls/Btch`, e.g. QR reference) carry no payer — `--from-camt` resolves them from the
 camt.054 files in the same folder (see `src/camt054.rs`). `extract_statements_or_xml` also accepts a

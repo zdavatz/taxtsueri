@@ -260,9 +260,15 @@ Sobald die Bank den Zugang freigeschaltet hat:
   und Privatpersonen; Kanal EBICS oder SFTP-Pull, Formate SWIFT oder CSV; Vertrag nötig).
   Er hat eigene EBICS-Auftragsarten, u. a. `ZAH` (MT535, Depotauszug), `ZAN` (MT566,
   Corporate Actions), `ZAG` (MT515, Börsenabrechnungen), `ZAQ` (MT941) und `ZDF`
-  (E-Dokumente als PDF/A); ein eCH-0196-eSteuerauszug ist nicht aufgeführt. Noch nicht
-  umgesetzt — der Download liefe über denselben generischen EBICS-Client, neu wäre ein
-  MT535-Parser.
+  (E-Dokumente als PDF/A); ein eCH-0196-eSteuerauszug ist nicht aufgeführt, der
+  Steuerauszug käme allenfalls als PDF über `ZDF`. AssetLink braucht einen **eigenen
+  EBICS-Teilnehmer** (nicht den KeyPort-Teilnehmer) und eine feste IP-Adresse und kostet
+  laut UBS rund **USD 5'000 pro Jahr**. Noch nicht umgesetzt — der Download liefe über
+  denselben generischen EBICS-Client, neu wäre ein MT535-Parser.
+
+**Kosten:** Die EBICS-Schnittstelle **UBS KeyPort** selbst ist laut UBS KeyPort Support
+**gebührenfrei** — keine Einrichtungs- oder Abrufgebühr, auch nicht für zusätzlich
+angeschlossene Konten. Kostenpflichtig wäre nur AssetLink (Wertschriften, siehe oben).
 
 Wie weit ein Zeitraum zurückreichen kann, bestimmt die Bank, nicht das Protokoll: Sie
 liefert nur, was sie für den EBICS-Kanal bereithält — in der Regel erst ab der
